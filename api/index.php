@@ -9,4 +9,18 @@ foreach (['app/private', 'framework/cache', 'framework/sessions', 'framework/vie
     }
 }
 
-require __DIR__ . '/../public/index.php';
+try {
+    require __DIR__ . '/../public/index.php';
+} catch (\Throwable $e) {
+    // Diagnosa sementara: pesan singkat hanya tampil bila APP_DEBUG=true. Hapus blok ini setelah deploy stabil.
+    http_response_code(500);
+    header('Content-Type: text/plain; charset=utf-8');
+    if (filter_var(getenv('APP_DEBUG'), FILTER_VALIDATE_BOOLEAN)) {
+        $prev = $e->getPrevious();
+        echo get_class($e) . ': ' . mb_substr($e->getMessage(), 0, 400) . "\n"
+            . 'di ' . basename($e->getFile()) . ':' . $e->getLine() . "\n"
+            . ($prev ? 'sebab: ' . get_class($prev) . ': ' . mb_substr($prev->getMessage(), 0, 400) . "\n" : '');
+    } else {
+        echo "Server error\n";
+    }
+}
